@@ -38,24 +38,43 @@ Cross-platform booking platform with staged delivery across customer, provider, 
 
 ## Local run commands
 
-### Mobile
+Both the backend and mobile app must be running at the same time. Use two separate terminal windows.
 
-```bash
-cd mobile
-npm start
-```
-
-Set `EXPO_PUBLIC_API_BASE_URL` if your backend is not on the default local URL.
-
-### Backend
+### Terminal 1 — Backend
 
 ```bash
 ./scripts/start-dev-mysql.sh
 cd backend
-php artisan serve --host=127.0.0.1 --port=8001
+php artisan serve --port=8001
 ```
 
-The API health route is `GET /api/v1/health`.
+The API health route is `GET /api/v1/health`. Verify it is running at:
+
+```
+http://127.0.0.1:8001/api/v1/health
+```
+
+### Terminal 2 — Mobile (iOS Simulator)
+
+```bash
+cd mobile
+NODE_TLS_REJECT_UNAUTHORIZED=0 npx expo start --ios
+```
+
+> `NODE_TLS_REJECT_UNAUTHORIZED=0` is required because Node.js v23's built-in fetch (undici) does not trust the local CA used by `api.expo.dev`, while system tools like curl work fine. This flag is safe for local development only.
+
+When prompted, press `y` to install Expo Go on the simulator. On subsequent runs Expo Go is already installed and the app opens immediately.
+
+The mobile app calls `http://127.0.0.1:8001/api` by default. Set `EXPO_PUBLIC_API_BASE_URL` to override.
+
+#### iOS Simulator commands (while Metro is running)
+
+| Key | Action |
+|-----|--------|
+| `i` | Open iOS Simulator |
+| `r` | Reload the app |
+| `j` | Open debugger |
+| `m` | Toggle menu |
 
 ## Quality and security
 
@@ -104,7 +123,7 @@ GitHub Actions workflow: [ci.yml](./.github/workflows/ci.yml)
 - Deploy the Laravel API to a PHP 8.3 environment with MySQL 8+ or compatible managed MySQL.
 - Set production env values: `APP_ENV=production`, `APP_DEBUG=false`, `LOG_CHANNEL=stack`, `LOG_STACK=daily,stderr`.
 - Run `composer install --no-dev --optimize-autoloader`, `php artisan migrate --force`, and `php artisan config:cache`.
-- Run reminders on a scheduler with `php artisan notifications:send-reminders`.
+- Add `* * * * * php /path/to/artisan schedule:run >> /dev/null 2>&1` to cron. The scheduler runs `notifications:send-reminders` every 15 minutes automatically.
 - Use HTTPS and a production mailer/payment secret configuration.
 
 ### Mobile
